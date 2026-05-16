@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de IMC - Fitness Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial Black', sans-serif;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Fundo com vídeo realista de academia */
+        .background-video {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            overflow: hidden;
+            background: #0f1113;
+            display: block;
+        }
+
+        .background-video canvas#bgCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: -2;
+        }
+
+        .background-video .bg-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            background: linear-gradient(180deg, rgba(10,10,15,0.45) 0%, rgba(10,10,15,0.55) 40%, rgba(5,5,10,0.75) 100%);
+            pointer-events: none;
+        }
+
+        /* Pessoas animadas - mantidas para overlay */
+        .fitness-people {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            opacity: 0.08;
+            z-index: 0;
+        }
+
+        .person {
+            position: absolute;
+            font-size: 80px;
+            animation: treino 4s ease-in-out infinite;
+        }
+
+        .person:nth-child(1) { left: 10%; top: 20%; animation-delay: 0s; }
+        .person:nth-child(2) { right: 15%; top: 40%; animation-delay: 1s; }
+        .person:nth-child(3) { left: 20%; bottom: 20%; animation-delay: 2s; }
+        .person:nth-child(4) { right: 10%; bottom: 30%; animation-delay: 3s; }
+
+        @keyframes treino {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(1.2); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 87, 34, 0.5), 0 0 40px rgba(255, 87, 34, 0.3); }
+            50% { box-shadow: 0 0 30px rgba(255, 87, 34, 0.8), 0 0 60px rgba(255, 87, 34, 0.5); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            background: rgba(20, 20, 40, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(255, 87, 34, 0.3), 0 0 40px rgba(76, 175, 80, 0.2);
+            padding: 50px 40px;
+            max-width: 500px;
+            width: 90%;
+            margin: 50px auto;
+            border: 2px solid rgba(255, 87, 34, 0.5);
+            animation: bounce 3s ease-in-out infinite;
+        }
+
+        h1 {
+            text-align: center;
+            background: linear-gradient(45deg, #ff5722, #ff9800, #4caf50);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 42px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #4caf50;
+            font-size: 14px;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .faixas-imc {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 30px;
+            border-left: 4px solid #ff5722;
+        }
+
+        .faixa-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            color: #ddd;
+            font-size: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .faixa-item:last-child {
+            border-bottom: none;
+        }
+
+        .faixa-label {
+            font-weight: bold;
+            color: #4caf50;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #ffeb3b;
+            font-weight: 700;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .altura-container {
+            position: relative;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #ff5722;
+            border-radius: 8px;
+            font-size: 18px;
+            color: #fff;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #4caf50;
+            background: rgba(76, 175, 80, 0.1);
+            box-shadow: 0 0 20px rgba(76, 175, 80, 0.5);
+        }
+
+        .unidade-hint {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(76, 175, 80, 0.9);
+            color: #fff;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+            pointer-events: none;
+            transition: all 0.3s;
+        }
+
+        button {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(45deg, #ff5722, #ff9800);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 10px 30px rgba(255, 87, 34, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(255, 87, 34, 0.6);
+        }
+
+        button:active {
+            transform: translateY(-1px);
+        }
+
+        .resultado {
+            margin-top: 35px;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            display: none;
+            border: 2px solid;
+            animation: slideIn 0.6s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .resultado.ativo {
+            display: block;
+        }
+
+        .resultado h2 {
+            font-size: 32px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        .imc-numero {
+            font-size: 48px;
+            font-weight: 900;
+            margin: 15px 0;
+            display: block;
+        }
+
+        .resultado p {
+            font-size: 16px;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .dados-resultado {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-size: 14px;
+            text-align: left;
+        }
+
+        .dado-linha {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .dado-linha:last-child {
+            border-bottom: none;
+        }
+
+        .mensagem-motivacao {
+            font-size: 18px;
+            font-weight: 700;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Classificações */
+        .resultado.abaixo {
+            background: rgba(100, 149, 237, 0.2);
+            color: #87ceeb;
+            border-color: #6495ed;
+        }
+
+        .resultado.abaixo h2 {
+            color: #87ceeb;
+        }
+
+        .resultado.normal {
+            background: rgba(76, 175, 80, 0.2);
+            color: #81c784;
+            border-color: #4caf50;
+        }
+
+        .resultado.normal h2 {
+            color: #4caf50;
+        }
+
+        .resultado.sobrepeso {
+            background: rgba(255, 193, 7, 0.2);
+            color: #fbc02d;
+            border-color: #ffc107;
+        }
+
+        .resultado.sobrepeso h2 {
+            color: #ffc107;
+        }
+
+        .resultado.obeso {
+            background: rgba(244, 67, 54, 0.2);
+            color: #ef5350;
+            border-color: #f44336;
+        }
+
+        .resultado.obeso h2 {
+            color: #f44336;
+        }
+
+        .erro {
+            color: #ff6b6b;
+            font-size: 16px;
+            margin-top: 15px;
+            display: none;
+            background: rgba(255, 107, 107, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #ff6b6b;
+            font-weight: bold;
+        }
+
+        .erro.ativo {
+            display: block;
+        }
+
+        .imc-range {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            gap: 5px;
+        }
+
+        .range-bar {
+            flex: 1;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .range-bar.abaixo { background: #6495ed; }
+        .range-bar.normal { background: #4caf50; }
+        .range-bar.sobrepeso { background: #ffc107; }
+        .range-bar.obeso { background: #f44336; }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 30px 20px;
+                margin: 30px auto;
+            }
+
+            h1 {
+                font-size: 32px;
+            }
+
+            input {
+                padding: 12px;
+                font-size: 16px;
+            }
+
+            button {
+                padding: 15px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Fundo com Canvas animado (academia) -->
+    <div class="background-video" id="background-video">
+        <canvas id="bgCanvas"></canvas>
+        <div class="bg-overlay" aria-hidden="true"></div>
+
+        <!-- Mantém as pessoas/elementos decorativos existentes -->
+        <div class="fitness-people" aria-hidden="true">
+            <div class="person">💪</div>
+            <div class="person">🏋️</div>
+            <div class="person">🤸</div>
+            <div class="person">🧘</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>💪 FITNESS IMC 💪</h1>
+        <div class="subtitle">Descubra seu índice de massa corporal</div>
+
+        <div class="faixas-imc">
+            <div class="faixa-item">
+                <span class="faixa-label">🔵 Abaixo do Peso:</span>
+                <span>IMC < 18,5</span>
+            </div>
+            <div class="faixa-item">
+                <span class="faixa-label">🟢 Peso Normal:</span>
+                <span>18,5 - 24,9</span>
+            </div>
+            <div class="faixa-item">
+                <span class="faixa-label">🟡 Sobrepeso:</span>
+                <span>25,0 - 29,9</span>
+            </div>
+            <div class="faixa-item">
+                <span class="faixa-label">🔴 Obesidade:</span>
+                <span>IMC ≥ 30,0</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="peso">⚖️ Peso (kg):</label>
+            <input type="number" id="peso" placeholder="Ex: 70" step="0.1" min="0">
+        </div>
+
+        <div class="form-group">
+            <label>📏 Altura:</label>
+            <div class="altura-container">
+                <input type="number" id="altura" placeholder="Ex: 175 ou 1.75" step="0.01" min="0">
+                <div class="unidade-hint" id="unidade-hint">cm/m</div>
+            </div>
+        </div>
+
+        <button onclick="calcularIMC()">🔥 CALCULAR MEU IMC 🔥</button>
+
+        <div id="erro" class="erro"></div>
+
+        <div id="resultado" class="resultado">
+            <h2>SEU IMC É:</h2>
+            <span class="imc-numero" id="imc-valor">0</span>
+            <p id="imc-classificacao">Classificação</p>
+            
+            <div class="imc-range">
+                <div class="range-bar abaixo"></div>
+                <div class="range-bar normal"></div>
+                <div class="range-bar sobrepeso"></div>
+                <div class="range-bar obeso"></div>
+            </div>
+
+            <div class="dados-resultado">
+                <div class="dado-linha">
+                    <strong>Peso:</strong>
+                    <span id="dado-peso">0 kg</span>
+                </div>
+                <div class="dado-linha">
+                    <strong>Altura:</strong>
+                    <span id="dado-altura">0 m</span>
+                </div>
+                <div class="dado-linha">
+                    <strong>IMC:</strong>
+                    <span id="dado-imc">0</span>
+                </div>
+            </div>
+
+            <div class="mensagem-motivacao" id="mensagem-motivacao">
+                Sua mensagem aparecerá aqui
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const mensagens = {
+            abaixo: {
+                titulo: "🔵 ABAIXO DO PESO",
+                msgs: [
+                    "🍔 Cadê a comida, mano? Você tá sumindo! Vem comer um churrasco gigante!",
+                    "👻 Você é tipo o Jack Skellington, só que menos fashion! Come mais!",
+                    "💨 Quanto mais leve fica, mais risco de voar com o vento! Tá difícil?",
+                    "🌪️ Precisa de um ventilador pra não sair voando? Aumenta o cardápio!"
+                ]
+            },
+            normal: {
+                titulo: "🟢 PESO NORMAL - CAMPEÃO!",
+                msgs: [
+                    "🏆 PARABÉNS! Você é uma máquina! Continue assim, lenda!",
+                    "⭐ Que corpo vitorioso! O espelho deve estar orgulhoso de você!",
+                    "💎 Você é uma raridade, meu nobre! Mantém esse shape impecável!",
+                    "🥇 ABSURDO! Que disciplina, que dedicação! Você é uma inspiração!",
+                    "🚀 Você é o que todos querem ser! Continua nesse ritmo, monstro!"
+                ]
+            },
+            sobrepeso: {
+                titulo: "🟡 SOBREPESO - TRETA PESADA!",
+                msgs: [
+                    "😬 Rapaz, aquele refrigerante tá cobrando aluguel aí? Corre pro espelho!",
+                    "🍕 Você parece ter amizade MUITO intensa com a pizza! É namoro sério?",
+                    "⚡ Tá pesando mais que a Amazônia inteira! Hora de ACORDAR, amigo!",
+                    "🛑 Seu intestino tá tipo: 'CHEGAAAA!' Escuta ele, creuuu!",
+                    "💔 A balança tá pedindo desculpas de tanto sofrer com você!",
+                    "🏃 Corre, rapaz! Não tá com chance de se pegar! Bora malhar!"
+                ]
+            },
+            obeso: {
+                titulo: "🔴 OBESIDADE - CRÍTICA PESADA!",
+                msgs: [
+                    "😰 MANO! Você tá tipo uma geladeira de pernas! Isso é URGENTE!",
+                    "🆘 Seu peso tem peso! Procura um médico E uma academia HOJE!",
+                    "⚠️ A balança pediu paciência! Você é o recorde histórico dela!",
+                    "🚨 Seu cardio chora toda noite! ACORDA PRO JOGO, campeão!",
+                    "💀 Você tá pedindo desculpa pro sofá por sentar nele? Levanta, irmão!",
+                    "🆘 Bro, isso é uma MISSÃO IMPOSSÍVEL de saúde! Precisa AGORA!",
+                    "🚀 Quando você anda, a Terra sente! Tá na hora de mudar tudo!"
+                ]
+            }
+        };
+
+        // Monitorar digitação da altura
+        document.getElementById('altura').addEventListener('input', function(e) {
+            const valor = this.value;
+            const hintElement = document.getElementById('unidade-hint');
+            
+            if (!valor) {
+                hintElement.textContent = 'cm/m';
+                hintElement.style.background = 'rgba(76, 175, 80, 0.9)';
+                return;
+            }
+
+            // Detectar automaticamente a unidade baseado no valor
+            const numValue = parseFloat(valor);
+            
+            if (numValue > 100) {
+                // Provavelmente em centímetros
+                hintElement.textContent = '📏 Centímetros';
+                hintElement.style.background = 'rgba(255, 152, 0, 0.9)';
+            } else if (numValue > 0) {
+                // Provavelmente em metros
+                hintElement.textContent = '📏 Metros';
+                hintElement.style.background = 'rgba(76, 175, 80, 0.9)';
+            }
+        });
+
+        function detectarUnidade(valor) {
+            // Se o valor é maior que 50, assume centímetros
+            // Caso contrário, assume metros
+            return valor > 50 ? 'centimetros' : 'metros';
+        }
+
+        function calcularIMC() {
+            const pesoInput = document.getElementById('peso');
+            const alturaInput = document.getElementById('altura');
+            const erroDiv = document.getElementById('erro');
+            const resultadoDiv = document.getElementById('resultado');
+
+            const peso = parseFloat(pesoInput.value);
+            let altura = parseFloat(alturaInput.value);
+
+            if (!peso || !altura || peso <= 0 || altura <= 0) {
+                erroDiv.textContent = '❌ DIGITA CERTO! Peso e altura precisam ser maiores que zero, gênio!';
+                erroDiv.classList.add('ativo');
+                resultadoDiv.classList.remove('ativo');
+                return;
+            }
+
+            // Detectar automaticamente se é centímetros ou metros
+            const unidade = detectarUnidade(altura);
+            if (unidade === 'centimetros') {
+                altura = altura / 100;
+            }
+
+            // Validação
+            if (altura > 3 || altura < 0.5) {
+                erroDiv.textContent = '❌ Altura inválida! Digite entre 50cm e 300cm';
+                erroDiv.classList.add('ativo');
+                resultadoDiv.classList.remove('ativo');
+                return;
+            }
+
+            if (peso > 500 || peso < 20) {
+                erroDiv.textContent = '❌ Peso fora dos padrões! Digite entre 20kg e 500kg';
+                erroDiv.classList.add('ativo');
+                resultadoDiv.classList.remove('ativo');
+                return;
+            }
+
+            erroDiv.classList.remove('ativo');
+
+            const imc = peso / (altura * altura);
+
+            let classificacao = '';
+            let classe = '';
+            let mensagem = '';
+
+            if (imc < 18.5) {
+                classificacao = mensagens.abaixo.titulo;
+                classe = 'abaixo';
+                mensagem = mensagens.abaixo.msgs[Math.floor(Math.random() * mensagens.abaixo.msgs.length)];
+            } else if (imc < 25) {
+                classificacao = mensagens.normal.titulo;
+                classe = 'normal';
+                mensagem = mensagens.normal.msgs[Math.floor(Math.random() * mensagens.normal.msgs.length)];
+            } else if (imc < 30) {
+                classificacao = mensagens.sobrepeso.titulo;
+                classe = 'sobrepeso';
+                mensagem = mensagens.sobrepeso.msgs[Math.floor(Math.random() * mensagens.sobrepeso.msgs.length)];
+            } else {
+                classificacao = mensagens.obeso.titulo;
+                classe = 'obeso';
+                mensagem = mensagens.obeso.msgs[Math.floor(Math.random() * mensagens.obeso.msgs.length)];
+            }
+
+            document.getElementById('imc-valor').textContent = imc.toFixed(2);
+            document.getElementById('imc-classificacao').textContent = classificacao;
+            document.getElementById('mensagem-motivacao').textContent = mensagem;
+            
+            // Dados adicionais
+            document.getElementById('dado-peso').textContent = peso.toFixed(2) + ' kg';
+            document.getElementById('dado-altura').textContent = altura.toFixed(2) + ' m';
+            document.getElementById('dado-imc').textContent = imc.toFixed(2);
+
+            resultadoDiv.className = 'resultado ativo ' + classe;
+        }
+
+        document.getElementById('altura').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                calcularIMC();
+            }
+        });
+
+        document.getElementById('peso').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                calcularIMC();
+            }
+        });
+
+        /* ===== GERADOR DE FUNDO DINÂMICO COM CANVAS ===== */
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Dimensiona canvas para tela cheia
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Classe para simular pessoas treinando
+        class Athlete {
+            constructor(x, y, width, height, speed) {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = height;
+                this.speed = speed;
+                this.animFrame = 0;
+            }
+
+            draw(ctx, frame) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                // Corpo (cabeça + tronco)
+                const bobbing = Math.sin(frame * 0.05) * 5;
+                
+                // Cabeça
+                ctx.fillStyle = '#d4a574';
+                ctx.beginPath();
+                ctx.arc(0, -this.height * 0.7 + bobbing, this.width * 0.3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Tronco
+                ctx.fillStyle = '#ff5722';
+                ctx.fillRect(-this.width * 0.15, -this.height * 0.4 + bobbing, this.width * 0.3, this.height * 0.35);
+
+                // Braço levantado (simulando flexão)
+                const armRotation = Math.sin(frame * 0.08) * 0.4;
+                ctx.save();
+                ctx.translate(this.width * 0.15, -this.height * 0.2 + bobbing);
+                ctx.rotate(armRotation);
+                ctx.fillStyle = '#d4a574';
+                ctx.fillRect(0, 0, this.width * 0.15, this.height * 0.3);
+                ctx.restore();
+
+                // Outro braço
+                ctx.save();
+                ctx.translate(-this.width * 0.15, -this.height * 0.2 + bobbing);
+                ctx.rotate(-armRotation * 0.6);
+                ctx.fillStyle = '#d4a574';
+                ctx.fillRect(-this.width * 0.15, 0, this.width * 0.15, this.height * 0.3);
+                ctx.restore();
+
+                // Pernas
+                ctx.fillStyle = '#333';
+                ctx.fillRect(-this.width * 0.1, -this.height * 0.05 + bobbing, this.width * 0.2, this.height * 0.3);
+
+                ctx.restore();
+            }
+        }
+
+        // Array de atletas em diferentes posições
+        const athletes = [
+            new Athlete(100, 200, 40, 100, 2),
+            new Athlete(canvas.width - 150, 250, 45, 110, 2.5),
+            new Athlete(canvas.width / 2, 150, 35, 90, 2),
+            new Athlete(250, canvas.height - 200, 50, 120, 3)
+        ];
+
+        // Partículas de movimento/suor
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 2;
+                this.vy = (Math.random() - 0.5) * 3;
+                this.life = 100;
+                this.size = Math.random() * 3 + 1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= 2;
+                this.vy += 0.1; // gravidade
+            }
+
+            draw(ctx) {
+                ctx.globalAlpha = this.life / 100 * 0.6;
+                ctx.fillStyle = '#ffeb3b';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        let particles = [];
+        let frame = 0;
+
+        // Loop de animação
+        function animate() {
+            frame++;
+
+            // Gradiente de fundo (academia escura)
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#1a1a2e');
+            gradient.addColorStop(0.5, '#16213e');
+            gradient.addColorStop(1, '#0f3460');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Simular equipamentos de academia (barras, halteres, etc)
+            ctx.strokeStyle = 'rgba(255, 87, 34, 0.15)';
+            ctx.lineWidth = 3;
+            
+            // Barra de musculação
+            ctx.beginPath();
+            ctx.moveTo(150, 400);
+            ctx.lineTo(canvas.width - 150, 400);
+            ctx.stroke();
+
+            // Halteres simulados
+            for (let i = 0; i < 4; i++) {
+                const x = 200 + i * (canvas.width - 400) / 3;
+                ctx.fillStyle = 'rgba(76, 175, 80, 0.1)';
+                ctx.beginPath();
+                ctx.arc(x, 420, 15, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Desenhar atletas
+            athletes.forEach(athlete => {
+                athlete.draw(ctx, frame);
+
+                // Gerar partículas aleatoriamente
+                if (Math.random() < 0.3) {
+                    particles.push(new Particle(athlete.x + Math.random() * 20 - 10, athlete.y));
+                }
+            });
+
+            // Atualizar e desenhar partículas
+            particles = particles.filter(p => p.life > 0);
+            particles.forEach(p => {
+                p.update();
+                p.draw(ctx);
+            });
+
+            // Efeito de luz dinâmica
+            ctx.globalAlpha = 0.1;
+            ctx.fillStyle = '#ffeb3b';
+            ctx.beginPath();
+            ctx.arc(canvas.width * 0.3 + Math.sin(frame * 0.01) * 50, 300, 200, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
